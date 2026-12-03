@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f4f7fb" />
-  <title>JPT 自我測驗</title>
+  <meta name="theme-color" content="#102b46" />
+  <title>自我測驗｜N4 Daily</title>
   <script>
     window.todayLessonPromise = fetch("./lessons/latest.json")
       .then(response => {
@@ -14,46 +14,45 @@
   </script>
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./quiz-batches.css?v=20261203" />
+  <link rel="stylesheet" href="./quiz-ui.css?v=20261203" />
 </head>
 <body class="quiz-page">
   <main class="container">
-    <header class="hero"><div><p class="eyebrow">Practice Test</p><h1>自我測驗</h1><p class="muted">選擇範圍、題數與難度，做一份屬於自己的隨機測驗。</p></div></header>
-    <nav class="top-nav" aria-label="主要導覽"><a class="nav-link" href="./index.html">N4 每日刷題</a><a class="nav-link" href="./lessons.html">舊教材</a><a class="nav-link" href="./database.html">學習資料庫</a><a class="nav-link active" href="./quiz.html">自我測驗</a><a class="nav-link" href="./evening.html">今日驗收</a></nav>
+    <header class="quiz-brandbar"><a class="quiz-brand" href="./index.html">N4 DAILY <span>考前刷題計畫</span></a><a class="quiz-home" href="./index.html">回到今日刷題 <span aria-hidden="true">↗</span></a></header>
+    <nav class="top-nav" aria-label="主要導覽"><a class="nav-link" href="./index.html">每日刷題</a><a class="nav-link" href="./database.html">查單字・文法</a><a class="nav-link active" href="./quiz.html" aria-current="page">自我測驗</a><a class="nav-link" href="./lessons.html">舊教材</a><a class="nav-link" href="./evening.html">今日驗收</a></nav>
+    <header class="quiz-hero">
+      <div class="quiz-hero-copy"><p class="eyebrow">YOUR PRACTICE, YOUR PACE</p><h1>自我測驗<span>把不確定，練成有把握。</span></h1><p>選好範圍，專心回答。每次練習，<br class="desktop-break">都多掌握一點自己的弱點。</p><a href="#practice-panel" class="hero-quick" data-quiz-quick100>設定 100 題分組練習 <span aria-hidden="true">↗</span></a></div>
+      <div class="rounds-preview" aria-label="100題分5組，每組20題後看解答"><div class="rounds-topline"><span>分組練習</span><span>答題 → 訂正 → 再出發</span></div><div class="rounds-number"><strong>100</strong><span>題<br>分 5 組完成</span></div><div class="rounds-track" aria-hidden="true"><span>01</span><i></i><span>02</span><i></i><span>03</span><i></i><span>04</span><i></i><span>05</span></div><p>每 20 題先看答案與解析，再繼續。</p></div>
+    </header>
     <section id="setupView">
-      <section class="card today-test-card">
-        <div class="section-head"><div><p class="eyebrow">Today's Personalized Test</p><h2>今日專屬考卷</h2></div><span id="todayLessonDate" class="badge">載入中…</span></div>
-        <p id="todayLessonTitle" class="today-lesson-title">正在讀取今日教材…</p>
-        <p class="history-note">只從「今日學習」的片假名、單字、文法與快速練習出題。每次開始都會重新抽題、重新排列選項，可以反覆測驗。</p>
-        <div class="today-test-controls">
-          <label><span>題數</span><select id="todayQuestionCount"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option></select></label>
-          <label><span>難度</span><select id="todayDifficulty"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option></select></label>
-          <button id="startTodayTest" class="primary today-start-btn" type="button" disabled>隨機產生今日考卷</button>
-        </div><p id="todayTestStatus" class="today-test-status muted"></p>
-      </section>
-      <div class="quiz-section-divider"><span>或自訂測驗範圍</span></div>
+      <div class="quiz-tabs" role="tablist" aria-label="自我測驗功能"><button id="practice-tab" type="button" role="tab" aria-selected="true" aria-controls="practice-panel" data-quiz-tab="practice"><span aria-hidden="true">01</span> 自訂測驗</button><button id="diagnosis-tab" type="button" role="tab" aria-selected="false" aria-controls="diagnosis-panel" tabindex="-1" data-quiz-tab="diagnosis"><span aria-hidden="true">02</span> 學習診斷</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" tabindex="-1" data-quiz-tab="history"><span aria-hidden="true">03</span> 練習紀錄</button><button id="lesson-tab" type="button" role="tab" aria-selected="false" aria-controls="lesson-panel" tabindex="-1" data-quiz-tab="lesson"><span aria-hidden="true">04</span> 教材複習</button></div>
+      <div id="practice-panel" role="tabpanel" aria-labelledby="practice-tab" data-quiz-panel="practice">
+      <div class="practice-intro"><div><p class="eyebrow">BUILD YOUR SESSION</p><h2>今天，想加強哪一塊？</h2></div><span>自選範圍 · 隨機出題 · 四選一</span></div>
       <div class="quiz-layout">
-        <section class="card quiz-config">
-          <div class="section-head"><div><p class="eyebrow">Step 1</p><h2>選擇考試範圍</h2></div><button id="selectAllScope" class="mini-btn" type="button">全選</button></div>
+        <section class="card quiz-config scope-config">
+          <div class="section-head"><div><p class="eyebrow">01 / SCOPE</p><h2>選擇練習範圍</h2></div><button id="selectAllScope" class="mini-btn" type="button">全選</button></div>
           <p id="learningDatabaseStatus" class="history-note">正在同步共用題庫…</p>
           <div class="scope-groups">
-            <div class="scope-block"><h3>單字與文法</h3><label class="scope-option"><input type="checkbox" value="vocab" checked><span><strong>單字</strong><small>目前已學過的單字</small></span></label><label class="scope-option"><input type="checkbox" value="grammar" checked><span><strong>文法</strong><small>助詞、ます形與目前學過句型</small></span></label></div>
+            <div class="scope-block"><h3>單字與文法</h3><label class="scope-option"><input type="checkbox" value="vocab" checked><span><strong>單字</strong><small>累積教材單字</small></span></label><label class="scope-option"><input type="checkbox" value="grammar" checked><span><strong>文法</strong><small>助詞、動詞變化與句型</small></span></label></div>
             <div class="scope-block"><h3>五十音</h3><label class="scope-option"><input type="checkbox" value="hira" checked><span><strong>平假名</strong><small>基本清音</small></span></label><label class="scope-option"><input type="checkbox" value="kata" checked><span><strong>片假名</strong><small>基本清音</small></span></label><label class="scope-option"><input type="checkbox" value="dakuten"><span><strong>濁音・半濁音</strong><small>が、ざ、だ、ば、ぱ 等</small></span></label><label class="scope-option"><input type="checkbox" value="yoon"><span><strong>拗音</strong><small>きゃ、しゅ、ちょ 等</small></span></label></div>
           </div>
           <div class="kana-row-picker">
             <div class="row-picker-head"><div><strong>基本五十音行別</strong><small>只影響「平假名／片假名」基本清音題</small></div><button id="selectAllKanaRows" class="mini-btn" type="button">全部取消</button></div>
             <div class="kana-row-grid"><label><input class="kana-row-input" type="checkbox" value="a" checked><span>あ行</span></label><label><input class="kana-row-input" type="checkbox" value="k" checked><span>か行</span></label><label><input class="kana-row-input" type="checkbox" value="s" checked><span>さ行</span></label><label><input class="kana-row-input" type="checkbox" value="t" checked><span>た行</span></label><label><input class="kana-row-input" type="checkbox" value="n" checked><span>な行</span></label><label><input class="kana-row-input" type="checkbox" value="h" checked><span>は行</span></label><label><input class="kana-row-input" type="checkbox" value="m" checked><span>ま行</span></label><label><input class="kana-row-input" type="checkbox" value="y" checked><span>や行</span></label><label><input class="kana-row-input" type="checkbox" value="r" checked><span>ら行</span></label><label><input class="kana-row-input" type="checkbox" value="w" checked><span>わ行・ん</span></label></div>
-            <p class="row-picker-note">例如只勾「か行」，題目與四個選項都只會從 か・き・く・け・こ（或 カ・キ・ク・ケ・コ）中產生。濁音與拗音目前仍使用各自完整範圍。因為固定四選一，單獨選只有 3 個音的や行或わ行・ん時，需要再多選一個行別。</p>
+            <p class="row-picker-note">題目與選項都只取自勾選的行別；濁音、拗音使用各自完整範圍。只選や行或わ行・ん時，請再多選一行，才能組成四選一。</p>
           </div>
         </section>
-        <section class="card quiz-config">
-          <p class="eyebrow">Step 2</p><h2>測驗設定</h2>
+        <section class="card quiz-config session-config">
+          <p class="eyebrow">02 / SESSION</p><h2>安排這次練習</h2>
           <div class="config-row"><label for="questionCount"><strong>題數</strong><span>每題皆為四選一</span></label><select id="questionCount"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option><option value="30">30 題</option><option value="100">100 題（每 20 題解答）</option></select></div>
           <div id="batchSetupNote" class="test-note hidden"><strong>100 題分組練習</strong><p>共 5 組，每組 20 題。每組完成後先看答案與解析，再繼續下一組。看解答時暫停計時，最後統計完整 100 題與各組成績。</p></div>
           <div class="config-section"><strong>難度</strong><div class="difficulty-grid"><label><input type="radio" name="difficulty" value="easy"><span><b>簡單</b><small>以直接辨識為主</small></span></label><label><input type="radio" name="difficulty" value="normal" checked><span><b>普通</b><small>混合正反向與句型判斷</small></span></label><label><input type="radio" name="difficulty" value="hard"><span><b>困難</b><small>相似選項與較長句型</small></span></label></div></div>
-          <div class="test-note"><strong>計時方式</strong><p>開始後會記錄總時間與每題作答時間。結果會保存在這台裝置的瀏覽器中，用來分析答對率與答題速度。</p></div>
-          <button id="startTest" class="primary" type="button">開始測驗</button><p id="setupError" class="result bad"></p>
+          <div class="session-recap"><span>這次練習</span><strong id="setupSummary">10 題 · 普通</strong><p>記錄答對率與作答速度，完成後查看弱點分析。</p></div><p class="local-save-note"><span aria-hidden="true">◉</span> 自我測驗紀錄儲存在目前的裝置與瀏覽器。</p>
+          <button id="startTest" class="primary" type="button">開始這次練習 <span aria-hidden="true">→</span></button><p id="setupError" class="result bad"></p>
         </section>
       </div>
+      </div>
+      <div id="diagnosis-panel" role="tabpanel" aria-labelledby="diagnosis-tab" data-quiz-panel="diagnosis" class="hidden">
       <section class="card diagnosis-card">
         <div class="section-head"><div><p class="eyebrow">Learning Diagnosis</p><h2>學習診斷</h2></div><span class="badge">最近 10 次測驗</span></div>
         <div id="diagnosisHeadline" class="diagnosis-headline"></div><div id="diagnosisCategories" class="diagnosis-grid"></div>
@@ -61,26 +60,44 @@
         <div class="diagnosis-subsection"><h3>近期常錯觀察</h3><div id="diagnosisFocus" class="focus-list"></div></div>
         <details class="diagnosis-rules"><summary>查看診斷判斷標準</summary><div class="rule-grid"><span><b>90～100%</b> 熟練</span><span><b>80～89%</b> 基本掌握</span><span><b>70～79%</b> 不穩定</span><span><b>60～69%</b> 明顯弱項</span><span><b>0～59%</b> 優先補強</span></div><p>分類正式診斷至少需要 10 題樣本；行別至少 5 題先給初步判斷。速度若超過該類型、該難度理想時間的 135%，會標示「速度偏慢」。普通難度基準：平／片假名 6 秒、濁音 8 秒、拗音 9 秒、單字 12 秒、文法 18 秒；簡單 ×0.85、困難 ×1.25。</p></details>
       </section>
+      </div>
+      <div id="history-panel" role="tabpanel" aria-labelledby="history-tab" data-quiz-panel="history" class="hidden">
       <section class="card history-card"><div class="section-head"><div><p class="eyebrow">History</p><h2>練習紀錄</h2></div><button id="clearHistory" class="ghost compact-btn" type="button">清除紀錄</button></div><p class="history-note">紀錄只存在目前這台裝置與瀏覽器，不會和其他訪客共用。</p><div id="historySummary" class="history-summary"></div><div id="historyList" class="history-list"></div></section>
+      </div>
+      <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab" data-quiz-panel="lesson" class="hidden">
+      <section class="card today-test-card">
+        <div class="section-head"><div><p class="eyebrow">LESSON REVIEW</p><h2>教材複習考卷</h2></div><span id="todayLessonDate" class="badge">載入中…</span></div>
+        <p id="todayLessonTitle" class="today-lesson-title">正在讀取今日教材…</p>
+        <p class="history-note">依下方日期的舊教材出題，適合回頭複習。每次會重新抽題與排列選項；考前每日模擬題請前往「每日刷題」。</p>
+        <div class="today-test-controls">
+          <label><span>題數</span><select id="todayQuestionCount"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option></select></label>
+          <label><span>難度</span><select id="todayDifficulty"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option></select></label>
+          <button id="startTodayTest" class="primary today-start-btn" type="button" disabled>隨機產生今日考卷</button>
+        </div><p id="todayTestStatus" class="today-test-status muted"></p>
+      </section>
+      </div>
     </section>
     <section id="quizView" class="hidden">
       <div class="test-toolbar card"><div><span class="eyebrow">進行中</span><strong id="testProgress">1 / 10</strong><span id="testBatchProgress" class="muted hidden"></span></div><div class="timer-box"><span>作答時間</span><strong id="elapsedTime">00:00</strong></div></div>
+      <progress id="questionProgress" class="question-progress" max="10" value="0" aria-label="已完成題數"></progress>
       <section class="card question-card"><div class="question-meta"><span id="questionCategory" class="badge">單字</span><span id="questionDifficulty" class="muted">普通</span></div><h2 id="questionText" class="question-text"></h2><div id="optionList" class="option-list"></div><div class="question-actions"><button id="quitTest" class="ghost" type="button">結束測驗</button><button id="nextQuestion" class="primary inline-primary" type="button" disabled>下一題</button></div></section>
     </section>
     <section id="batchReviewView" class="hidden" aria-labelledby="batchReviewTitle">
-      <section class="card batch-review-hero"><p class="eyebrow">20-Question Review</p><h2 id="batchReviewTitle" tabindex="-1">第 1 / 5 組解答</h2><p id="batchReviewRange" class="muted"></p><div class="result-metrics"><div><span>本組答對</span><strong id="batchReviewScore"></strong></div><div><span>本組正確率</span><strong id="batchReviewAccuracy"></strong></div><div><span>本組作答時間</span><strong id="batchReviewTime"></strong></div><div><span>累計答對</span><strong id="batchCumulativeScore"></strong></div></div><p id="batchReviewHint" class="batch-review-hint"></p><div class="batch-review-actions"><button id="quitBatchTest" class="ghost" type="button">結束測驗</button><button id="continueBatch" class="primary inline-primary" type="button">繼續下一組</button></div></section>
-      <section class="card"><p class="eyebrow">Answers & Explanations</p><h2>這組 20 題的答案與解析</h2><div id="batchAnswerList" class="batch-answer-list"></div></section>
+      <section class="card batch-review-hero"><p class="eyebrow">PAUSE & REVIEW</p><h2 id="batchReviewTitle" tabindex="-1">第 1 / 5 組解答</h2><p id="batchReviewRange" class="muted"></p><div class="result-metrics"><div><span>本組答對</span><strong id="batchReviewScore"></strong></div><div><span>本組正確率</span><strong id="batchReviewAccuracy"></strong></div><div><span>本組作答時間</span><strong id="batchReviewTime"></strong></div><div><span>累計答對</span><strong id="batchCumulativeScore"></strong></div></div><p id="batchReviewHint" class="batch-review-hint"></p><div class="batch-review-actions"><button id="quitBatchTest" class="ghost" type="button">結束測驗</button><button id="continueBatch" class="primary inline-primary" type="button">繼續下一組</button></div></section>
+      <section class="card"><p class="eyebrow">LEARN FROM EACH ANSWER</p><h2>這組 20 題的答案與解析</h2><div id="batchAnswerList" class="batch-answer-list"></div></section>
       <div class="batch-review-bottom"><button id="continueBatchBottom" class="primary" type="button">繼續下一組</button></div>
     </section>
     <section id="resultView" class="hidden">
-      <section class="card result-hero"><p class="eyebrow">Result</p><h2>本次測驗結果</h2><div class="result-metrics"><div><span>答對率</span><strong id="resultAccuracy">0%</strong></div><div><span>分數</span><strong id="resultScore">0 / 0</strong></div><div><span>總時間</span><strong id="resultTime">00:00</strong></div><div><span>平均每題</span><strong id="resultAvgTime">0 秒</strong></div></div><div id="overallAdvice" class="advice-box"></div></section>
-      <section id="resultBatchCard" class="card hidden"><p class="eyebrow">Five Rounds</p><h2>每 20 題的分組表現</h2><p class="history-note">作答時間不含閱讀解答的時間。</p><div id="resultBatchSummaries" class="batch-summary-list"></div></section>
+      <section class="card result-hero"><p class="eyebrow">SESSION COMPLETE</p><h2>本次測驗結果</h2><div class="result-metrics"><div><span>答對率</span><strong id="resultAccuracy">0%</strong></div><div><span>分數</span><strong id="resultScore">0 / 0</strong></div><div><span>總時間</span><strong id="resultTime">00:00</strong></div><div><span>平均每題</span><strong id="resultAvgTime">0 秒</strong></div></div><div id="overallAdvice" class="advice-box"></div></section>
+      <section id="resultBatchCard" class="card hidden"><p class="eyebrow">YOUR FIVE ROUNDS</p><h2>每 20 題的分組表現</h2><p class="history-note">作答時間不含閱讀解答的時間。</p><div id="resultBatchSummaries" class="batch-summary-list"></div></section>
       <section class="card"><div class="section-head"><div><p class="eyebrow">Analysis</p><h2>分項表現</h2></div></div><div id="categoryAnalysis" class="analysis-grid"></div></section>
       <section class="card"><p class="eyebrow">Review</p><h2>需要再看一次的題目</h2><div id="wrongReview" class="wrong-review"></div></section>
       <div class="result-actions"><button id="retryTest" class="primary" type="button">用相同設定再考一次</button><button id="backSetup" class="ghost" type="button">回到測驗設定</button></div>
     </section>
+    <footer class="quiz-footer"><span>N4 DAILY / 自我測驗</span><span>練習、訂正，再前進一步。</span></footer>
   </main>
-  <script src="./quiz.js?v=20261203-batches"></script>
+  <script src="./quiz.js?v=20261203-ui"></script>
   <script src="./shared-learning.js?v=20261203-batches"></script>
+  <script src="./quiz-ui.js?v=20261203"></script>
 </body>
 </html>

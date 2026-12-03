@@ -567,6 +567,8 @@ function renderQuestion(){
   selectedIndex = null;
   questionStartedAt = performance.now();
   document.querySelector("#testProgress").textContent = (currentIndex+1)+" / "+questions.length;
+  document.querySelector("#questionProgress").max = questions.length;
+  document.querySelector("#questionProgress").value = currentIndex;
   const batchProgress = document.querySelector("#testBatchProgress");
   batchProgress.classList.toggle("hidden", !isBatchTest());
   if(isBatchTest()){
