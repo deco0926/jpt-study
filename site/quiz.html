@@ -13,6 +13,7 @@
       });
   </script>
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./quiz-batches.css?v=20261203" />
 </head>
 <body class="quiz-page">
   <main class="container">
@@ -46,7 +47,8 @@
         </section>
         <section class="card quiz-config">
           <p class="eyebrow">Step 2</p><h2>測驗設定</h2>
-          <div class="config-row"><label for="questionCount"><strong>題數</strong><span>每題皆為四選一</span></label><select id="questionCount"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option><option value="30">30 題</option></select></div>
+          <div class="config-row"><label for="questionCount"><strong>題數</strong><span>每題皆為四選一</span></label><select id="questionCount"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option><option value="30">30 題</option><option value="100">100 題（每 20 題解答）</option></select></div>
+          <div id="batchSetupNote" class="test-note hidden"><strong>100 題分組練習</strong><p>共 5 組，每組 20 題。每組完成後先看答案與解析，再繼續下一組。看解答時暫停計時，最後統計完整 100 題與各組成績。</p></div>
           <div class="config-section"><strong>難度</strong><div class="difficulty-grid"><label><input type="radio" name="difficulty" value="easy"><span><b>簡單</b><small>以直接辨識為主</small></span></label><label><input type="radio" name="difficulty" value="normal" checked><span><b>普通</b><small>混合正反向與句型判斷</small></span></label><label><input type="radio" name="difficulty" value="hard"><span><b>困難</b><small>相似選項與較長句型</small></span></label></div></div>
           <div class="test-note"><strong>計時方式</strong><p>開始後會記錄總時間與每題作答時間。結果會保存在這台裝置的瀏覽器中，用來分析答對率與答題速度。</p></div>
           <button id="startTest" class="primary" type="button">開始測驗</button><p id="setupError" class="result bad"></p>
@@ -62,17 +64,23 @@
       <section class="card history-card"><div class="section-head"><div><p class="eyebrow">History</p><h2>練習紀錄</h2></div><button id="clearHistory" class="ghost compact-btn" type="button">清除紀錄</button></div><p class="history-note">紀錄只存在目前這台裝置與瀏覽器，不會和其他訪客共用。</p><div id="historySummary" class="history-summary"></div><div id="historyList" class="history-list"></div></section>
     </section>
     <section id="quizView" class="hidden">
-      <div class="test-toolbar card"><div><span class="eyebrow">進行中</span><strong id="testProgress">1 / 10</strong></div><div class="timer-box"><span>總時間</span><strong id="elapsedTime">00:00</strong></div></div>
+      <div class="test-toolbar card"><div><span class="eyebrow">進行中</span><strong id="testProgress">1 / 10</strong><span id="testBatchProgress" class="muted hidden"></span></div><div class="timer-box"><span>作答時間</span><strong id="elapsedTime">00:00</strong></div></div>
       <section class="card question-card"><div class="question-meta"><span id="questionCategory" class="badge">單字</span><span id="questionDifficulty" class="muted">普通</span></div><h2 id="questionText" class="question-text"></h2><div id="optionList" class="option-list"></div><div class="question-actions"><button id="quitTest" class="ghost" type="button">結束測驗</button><button id="nextQuestion" class="primary inline-primary" type="button" disabled>下一題</button></div></section>
+    </section>
+    <section id="batchReviewView" class="hidden" aria-labelledby="batchReviewTitle">
+      <section class="card batch-review-hero"><p class="eyebrow">20-Question Review</p><h2 id="batchReviewTitle" tabindex="-1">第 1 / 5 組解答</h2><p id="batchReviewRange" class="muted"></p><div class="result-metrics"><div><span>本組答對</span><strong id="batchReviewScore"></strong></div><div><span>本組正確率</span><strong id="batchReviewAccuracy"></strong></div><div><span>本組作答時間</span><strong id="batchReviewTime"></strong></div><div><span>累計答對</span><strong id="batchCumulativeScore"></strong></div></div><p id="batchReviewHint" class="batch-review-hint"></p><div class="batch-review-actions"><button id="quitBatchTest" class="ghost" type="button">結束測驗</button><button id="continueBatch" class="primary inline-primary" type="button">繼續下一組</button></div></section>
+      <section class="card"><p class="eyebrow">Answers & Explanations</p><h2>這組 20 題的答案與解析</h2><div id="batchAnswerList" class="batch-answer-list"></div></section>
+      <div class="batch-review-bottom"><button id="continueBatchBottom" class="primary" type="button">繼續下一組</button></div>
     </section>
     <section id="resultView" class="hidden">
       <section class="card result-hero"><p class="eyebrow">Result</p><h2>本次測驗結果</h2><div class="result-metrics"><div><span>答對率</span><strong id="resultAccuracy">0%</strong></div><div><span>分數</span><strong id="resultScore">0 / 0</strong></div><div><span>總時間</span><strong id="resultTime">00:00</strong></div><div><span>平均每題</span><strong id="resultAvgTime">0 秒</strong></div></div><div id="overallAdvice" class="advice-box"></div></section>
+      <section id="resultBatchCard" class="card hidden"><p class="eyebrow">Five Rounds</p><h2>每 20 題的分組表現</h2><p class="history-note">作答時間不含閱讀解答的時間。</p><div id="resultBatchSummaries" class="batch-summary-list"></div></section>
       <section class="card"><div class="section-head"><div><p class="eyebrow">Analysis</p><h2>分項表現</h2></div></div><div id="categoryAnalysis" class="analysis-grid"></div></section>
       <section class="card"><p class="eyebrow">Review</p><h2>需要再看一次的題目</h2><div id="wrongReview" class="wrong-review"></div></section>
       <div class="result-actions"><button id="retryTest" class="primary" type="button">用相同設定再考一次</button><button id="backSetup" class="ghost" type="button">回到測驗設定</button></div>
     </section>
   </main>
-  <script src="./quiz.js"></script>
-  <script src="./shared-learning.js"></script>
+  <script src="./quiz.js?v=20261203-batches"></script>
+  <script src="./shared-learning.js?v=20261203-batches"></script>
 </body>
 </html>

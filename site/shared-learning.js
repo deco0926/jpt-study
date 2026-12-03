@@ -56,6 +56,9 @@
         .map(example=>({pattern:item.pattern,jp:example.jp,zh:example.zh})));
       const translations=[...new Set(examples.map(item=>item.zh))];
       const seen=new Set(grammarQuestions.map(item=>item.q+"|"+item.a));
+      const explanations=new Map((data.grammar || []).filter(item=>item?.pattern).map(item=>
+        [item.pattern,[item.meaning,item.connection,item.usage].filter(Boolean).join("\n")]
+      ));
 
       (data.grammar || []).forEach(item=>{
         const options=uniqueChoicesStrict(item.meaning,meanings);
@@ -63,7 +66,7 @@
         const signature=question+"|"+item.meaning;
         if(item?.pattern && options && !seen.has(signature)){
           seen.add(signature);
-          grammarQuestions.push({level:1,q:question,o:options,a:item.meaning,topic:item.pattern});
+          grammarQuestions.push({level:1,q:question,o:options,a:item.meaning,topic:item.pattern,explanation:explanations.get(item.pattern) || ""});
         }
       });
       examples.forEach(item=>{
@@ -72,7 +75,7 @@
         const signature=question+"|"+item.zh;
         if(options && !seen.has(signature)){
           seen.add(signature);
-          grammarQuestions.push({level:2,q:question,o:options,a:item.zh,topic:item.pattern});
+          grammarQuestions.push({level:2,q:question,o:options,a:item.zh,topic:item.pattern,explanation:explanations.get(item.pattern) || ""});
         }
       });
       if(status) status.textContent="題庫已同步至 "+(data.updatedThrough || "最新教材")+

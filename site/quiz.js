@@ -140,6 +140,11 @@ let testStartedAt = 0;
 let questionStartedAt = 0;
 let timerId = null;
 let todayLesson = null;
+let reviewingBatch = false;
+let reviewStartedAt = 0;
+let totalReviewMs = 0;
+let testFinished = false;
+const REVIEW_BATCH_SIZE = 20;
 
 const HISTORY_KEY = "jpt-selftest-history-v1";
 
@@ -257,7 +262,7 @@ function makeGrammarQuestion(difficulty){
   const g = pool[Math.floor(Math.random()*pool.length)];
   return {
     category:"grammar",topic:g.topic,question:g.q,
-    options:shuffle(g.o),answer:g.a
+    options:shuffle(g.o),answer:g.a,explanation:g.explanation || ""
   };
 }
 
@@ -452,6 +457,7 @@ function startTodayTest(){
   }
 
   questions=generated;
+  resetBatchReview();
   const scopes=[...new Set(generated.map(q=>q.category))];
   testConfig={
     mode:"today",
@@ -533,6 +539,7 @@ function startTest(){
   const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
   testConfig = {scopes,count,difficulty,kanaRows};
   questions = generateQuestions(scopes,count,difficulty,kanaRows);
+  resetBatchReview();
   currentIndex = 0;
   answers = [];
   selectedIndex = null;
@@ -551,7 +558,7 @@ function startTest(){
 
 function updateTimer(){
   if(!testStartedAt) return;
-  const elapsed = (performance.now()-testStartedAt)/1000;
+  const elapsed = ((reviewingBatch ? reviewStartedAt : performance.now())-testStartedAt-totalReviewMs)/1000;
   document.querySelector("#elapsedTime").textContent = formatTime(elapsed);
 }
 
@@ -560,6 +567,12 @@ function renderQuestion(){
   selectedIndex = null;
   questionStartedAt = performance.now();
   document.querySelector("#testProgress").textContent = (currentIndex+1)+" / "+questions.length;
+  const batchProgress = document.querySelector("#testBatchProgress");
+  batchProgress.classList.toggle("hidden", !isBatchTest());
+  if(isBatchTest()){
+    const group = Math.floor(currentIndex/REVIEW_BATCH_SIZE)+1;
+    batchProgress.textContent = `第 ${group} / 5 組 · 第 ${(group-1)*20+1}–${group*20} 題`;
+  }
   document.querySelector("#questionCategory").textContent = CATEGORY_LABELS[q.category];
   document.querySelector("#questionDifficulty").textContent = DIFFICULTY_LABELS[testConfig.difficulty];
   document.querySelector("#questionText").textContent = q.question;
@@ -577,19 +590,28 @@ function renderQuestion(){
   });
   const next = document.querySelector("#nextQuestion");
   next.disabled = true;
-  next.textContent = currentIndex === questions.length-1 ? "完成測驗" : "下一題";
+  next.textContent = isBatchTest() && (currentIndex+1)%REVIEW_BATCH_SIZE===0
+    ? `查看第 ${Math.ceil((currentIndex+1)/REVIEW_BATCH_SIZE)} 組解答`
+    : currentIndex === questions.length-1 ? "完成測驗" : "下一題";
 }
 
 function nextQuestion(){
-  if(selectedIndex === null) return;
+  if(selectedIndex === null || reviewingBatch || testFinished) return;
   const q = questions[currentIndex];
   const time = (performance.now()-questionStartedAt)/1000;
   const selected = q.options[selectedIndex];
   answers.push({
     category:q.category,topic:q.topic,row:q.row || null,question:q.question,
     selected,correct:q.answer,isCorrect:selected===q.answer,time,
+    explanation:isBatchTest() ? questionExplanation(q) : "",
     benchmark:difficultyBenchmark(q.category,testConfig.difficulty)
   });
+  selectedIndex = null;
+
+  if(isBatchTest() && answers.length%REVIEW_BATCH_SIZE===0){
+    showBatchReview();
+    return;
+  }
 
   if(currentIndex >= questions.length-1){
     finishTest();
@@ -599,9 +621,105 @@ function nextQuestion(){
   renderQuestion();
 }
 
-function finishTest(){
+function isBatchTest(){
+  return testConfig?.mode !== "today" && testConfig?.count === 100;
+}
+
+function resetBatchReview(){
+  reviewingBatch = false;
+  reviewStartedAt = 0;
+  totalReviewMs = 0;
+  testFinished = false;
+  document.querySelector("#batchReviewView").classList.add("hidden");
+}
+
+function questionExplanation(q){
+  if(q.explanation) return q.explanation;
+  const kana = [...baseHira,...baseKata,...dakuten,...yoon].find(item=>item[0]===q.topic);
+  if(["hira","kata","dakuten","yoon"].includes(q.category) && kana) return `「${kana[0]}」讀作「${kana[1]}」。請將字形與讀音一起記住。`;
+  const word = vocab.find(item=>item[0]===q.topic);
+  if(q.category === "vocab" && word) return `「${word[0]}」（${word[1]}）的意思是「${word[2]}」。`;
+  const basics = {
+    "は":"は標示句子的主題，作助詞時讀作 wa。",
+    "の":"名詞＋の＋名詞表示所屬或關係，例如私の本＝我的書。",
+    "に":"移動目的地可用に標示，例如学校に行きます。",
+    "で":"交通工具或手段用で，例如電車で行きます。",
+    "を":"を標示動作的直接對象，例如水を飲みます。",
+    "へ":"へ標示移動方向，作助詞時讀作 e。",
+    "と":"和某人一起行動，用人＋と，例如友達と行きます。",
+    "か":"禮貌疑問句在句尾加か，例如学生ですか。",
+    "ません":"ません是禮貌的現在／未來否定；不表示過去。",
+    "ました":"ました是禮貌的過去肯定；注意句中的昨日等時間詞。",
+    "ませんでした":"ませんでした是禮貌的過去否定，意思是之前沒有做。",
+    "過去否定":"昨天沒有做某動作，使用動詞ます形去ます＋ませんでした。",
+    "ませんか":"ませんか常用於禮貌邀約，意思是「要不要一起……？」。",
+    "助詞綜合":"人＋と表示和誰一起；交通工具＋で表示手段；地點＋に／へ表示目的地或方向。"
+  };
+  return basics[q.topic] || `本題重點是「${q.topic}」，請對照題幹與正確答案「${q.answer}」再確認一次。`;
+}
+
+function getBatchSummaries(){
+  const batches = [];
+  for(let start=0;start<answers.length;start+=REVIEW_BATCH_SIZE){
+    const batch = answers.slice(start,start+REVIEW_BATCH_SIZE);
+    const score = batch.filter(answer=>answer.isCorrect).length;
+    batches.push({number:batches.length+1,start:start+1,end:start+batch.length,count:batch.length,
+      score,accuracy:Math.round(score/batch.length*100),time:batch.reduce((sum,answer)=>sum+answer.time,0)});
+  }
+  return batches;
+}
+
+function showBatchReview(){
+  reviewStartedAt = performance.now();
+  reviewingBatch = true;
   clearInterval(timerId);
-  const totalTime = (performance.now()-testStartedAt)/1000;
+  updateTimer();
+  const batch = getBatchSummaries().at(-1);
+  const last = answers.length === questions.length;
+  const label = last ? "查看 100 題總成績" : `繼續第 ${batch.end+1}–${batch.end+20} 題`;
+  document.querySelector("#batchReviewTitle").textContent = `第 ${batch.number} / 5 組解答`;
+  document.querySelector("#batchReviewRange").textContent = `第 ${batch.start}–${batch.end} 題 · 已完成 ${answers.length} / 100 題`;
+  document.querySelector("#batchReviewScore").textContent = `${batch.score} / ${batch.count}`;
+  document.querySelector("#batchReviewAccuracy").textContent = `${batch.accuracy}%`;
+  document.querySelector("#batchReviewTime").textContent = formatTime(batch.time);
+  document.querySelector("#batchCumulativeScore").textContent = `${answers.filter(a=>a.isCorrect).length} / ${answers.length}`;
+  document.querySelector("#batchReviewHint").textContent = last
+    ? "100 題已全部作答。看完最後一組解答後，再查看完整成績。閱讀解答的時間不計入作答時間。"
+    : "先看完這組答案與解析，再按繼續進入下一組。閱讀解答的時間不計入作答時間。";
+  document.querySelector("#continueBatch").textContent = label;
+  document.querySelector("#continueBatchBottom").textContent = label;
+  document.querySelector("#batchAnswerList").innerHTML = answers.slice(batch.start-1,batch.end).map((answer,i)=>
+    `<article class="batch-answer ${answer.isCorrect ? "correct" : "incorrect"}"><div class="batch-answer-meta"><span>第 ${batch.start+i} 題 · ${esc(CATEGORY_LABELS[answer.category])}</span><b>${answer.isCorrect ? "答對" : "答錯"}</b></div><h3>${esc(answer.question)}</h3><p>你的答案：<b class="${answer.isCorrect ? "ok-text" : "bad-text"}">${esc(answer.selected)}</b></p><p>正確答案：<b class="ok-text">${esc(answer.correct)}</b></p><p class="batch-explanation"><strong>解析</strong>${esc(answer.explanation)}</p></article>`
+  ).join("");
+  document.querySelector("#quizView").classList.add("hidden");
+  document.querySelector("#batchReviewView").classList.remove("hidden");
+  document.querySelector("#batchReviewTitle").focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function continueAfterBatch(){
+  if(!reviewingBatch || testFinished) return;
+  totalReviewMs += performance.now()-reviewStartedAt;
+  reviewingBatch = false;
+  reviewStartedAt = 0;
+  document.querySelector("#batchReviewView").classList.add("hidden");
+  if(answers.length >= questions.length){
+    finishTest();
+    return;
+  }
+  currentIndex++;
+  document.querySelector("#quizView").classList.remove("hidden");
+  renderQuestion();
+  updateTimer();
+  timerId = setInterval(updateTimer,1000);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function finishTest(){
+  if(testFinished) return;
+  testFinished = true;
+  clearInterval(timerId);
+  const totalTime = Math.max(0,(performance.now()-testStartedAt-totalReviewMs)/1000);
   const score = answers.filter(x=>x.isCorrect).length;
   const accuracy = Math.round(score/answers.length*100);
   const avgTime = answers.reduce((s,x)=>s+x.time,0)/answers.length;
@@ -643,15 +761,25 @@ function finishTest(){
     topics:topicMap,
     rows:rowMap
   };
+  if(isBatchTest()){
+    record.batchSize = REVIEW_BATCH_SIZE;
+    record.batches = getBatchSummaries();
+    record.reviewTime = totalReviewMs/1000;
+  }
   saveHistory(record);
 
   document.querySelector("#quizView").classList.add("hidden");
+  document.querySelector("#batchReviewView").classList.add("hidden");
   document.querySelector("#resultView").classList.remove("hidden");
   renderResult(record);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function renderResult(record){
+  document.querySelector("#resultBatchCard").classList.toggle("hidden", !record.batches?.length);
+  document.querySelector("#resultBatchSummaries").innerHTML = (record.batches || []).map(batch=>
+    `<article class="batch-summary"><span>第 ${batch.number} 組 · ${batch.start}–${batch.end} 題</span><strong>${batch.score} / ${batch.count}</strong><span>${batch.accuracy}% · ${formatTime(batch.time)}</span></article>`
+  ).join("");
   document.querySelector("#retryTest").textContent = record.mode === "today" ? "再隨機一份今日考卷" : "用相同設定再考一次";
   document.querySelector("#resultAccuracy").textContent = record.accuracy+"%";
   document.querySelector("#resultScore").textContent = record.score+" / "+record.count;
@@ -872,14 +1000,24 @@ document.querySelector("#startTodayTest").addEventListener("click",startTodayTes
 document.querySelector("#startTest").addEventListener("click",startTest);
 document.querySelector("#nextQuestion").addEventListener("click",nextQuestion);
 
-document.querySelector("#quitTest").addEventListener("click",()=>{
+function quitCurrentTest(){
   if(confirm("確定要結束這次測驗嗎？這次不會留下成績。")){
     clearInterval(timerId);
     document.querySelector("#quizView").classList.add("hidden");
+    resetBatchReview();
+    selectedIndex = null;
+    testFinished = true;
     document.querySelector("#setupView").classList.remove("hidden");
     testStartedAt = 0;
     window.scrollTo({top:0,behavior:"smooth"});
   }
+}
+document.querySelector("#quitTest").addEventListener("click",quitCurrentTest);
+document.querySelector("#quitBatchTest").addEventListener("click",quitCurrentTest);
+document.querySelector("#continueBatch").addEventListener("click",continueAfterBatch);
+document.querySelector("#continueBatchBottom").addEventListener("click",continueAfterBatch);
+document.querySelector("#questionCount").addEventListener("change",()=>{
+  document.querySelector("#batchSetupNote").classList.toggle("hidden",document.querySelector("#questionCount").value!=="100");
 });
 
 document.querySelector("#retryTest").addEventListener("click",()=>{
